@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Joyous Chat 2.0</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #1B1B2F;
+    --bg-soft: #24243F;
+    --card: #2E2B4A;
+    --coral: #FF6B6B;
+    --teal: #4ECDC4;
+    --gold: #FFD93D;
+    --violet: #A78BFA;
+    --ink: #F5F3FF;
+    --ink-dim: #B9B6D3;
+    --radius: 20px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);}
+  body{
+    font-family:'Nunito', sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+  }
+  #app{
+    width:100%;
+    max-width:640px;
+    min-height:100vh;
+    background:linear-gradient(180deg, var(--bg) 0%, #191830 100%);
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    overflow:hidden;
+  }
+
+  header{
+    padding:22px 24px 16px;
+    position:relative;
+    z-index:2;
+    border-bottom:1px solid rgba(255,255,255,0.06);
+  }
+  .logo-row{display:flex;align-items:baseline;gap:10px;}
+  .logo{
+    font-family:'Baloo 2', cursive;
+    font-weight:800;
+    font-size:28px;
+    letter-spacing:0.5px;
+    background:linear-gradient(90deg, var(--coral), var(--gold) 55%, var(--teal));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .ver{
+    font-family:'Baloo 2', cursive;
+    font-weight:700;
+    font-size:14px;
+    color:var(--bg);
+    background:var(--gold);
+    padding:2px 8px;
+    border-radius:999px;
+  }
+  .tagline{margin-top:4px; font-size:13px; color:var(--ink-dim);}
+  .whoami{margin-top:10px; font-size:12.5px; color:var(--ink-dim); display:flex; align-items:center; gap:8px;}
+  .whoami b{color:var(--teal);}
+  .whoami button{
+    background:none; border:1px solid rgba(255,255,255,0.15); color:var(--ink-dim);
+    font-size:11px; padding:3px 9px; border-radius:999px; cursor:pointer; font-family:'Nunito',sans-serif;
+  }
+  .whoami button:hover{border-color:var(--teal); color:var(--teal);}
+
+  #feed{
+    flex:1; overflow-y:auto; padding:20px 18px 10px;
+    display:flex; flex-direction:column; gap:14px;
+    position:relative; z-index:1; min-height:320px;
+  }
+  .empty-state{margin:auto; text-align:center; color:var(--ink-dim); padding:30px;}
+  .empty-state .big{font-family:'Baloo 2', cursive; font-size:20px; color:var(--ink); margin-bottom:6px;}
+  .row{display:flex; flex-direction:column; max-width:78%; animation: pop-in 0.25s ease;}
+  .row.mine{align-self:flex-end; align-items:flex-end;}
+  .row.theirs{align-self:flex-start; align-items:flex-start;}
+  @keyframes pop-in{from{opacity:0; transform:translateY(8px) scale(0.98);} to{opacity:1; transform:translateY(0) scale(1);}}
+  .sender{font-family:'Baloo 2', cursive; font-size:12px; font-weight:700; margin-bottom:4px; padding:0 6px;}
+  .bubble{
+    padding:10px 14px; border-radius:var(--radius); font-size:14.5px; line-height:1.45;
+    word-wrap:break-word; box-shadow:0 2px 10px rgba(0,0,0,0.18);
+  }
+  .row.mine .bubble{background:linear-gradient(135deg, var(--coral), #ff8a8a); color:#2b1010; border-bottom-right-radius:6px;}
+  .row.theirs .bubble{background:var(--card); color:var(--ink); border-bottom-left-radius:6px;}
+  .bubble img{display:block; max-width:100%; border-radius:12px; margin-top:2px;}
+  .timestamp{font-size:10.5px; color:var(--ink-dim); margin-top:3px; padding:0 6px;}
+
+  #composer{
+    padding:14px 16px calc(16px + env(safe-area-inset-bottom));
+    border-top:1px solid rgba(255,255,255,0.07);
+    background:var(--bg-soft);
+    position:relative; z-index:2;
+  }
+  .preview-strip{display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:12px; color:var(--ink-dim);}
+  .preview-strip img{height:44px; width:44px; object-fit:cover; border-radius:10px; border:1px solid rgba(255,255,255,0.15);}
+  .preview-strip button{background:none; border:none; color:var(--coral); font-size:12px; cursor:pointer; font-family:'Nunito',sans-serif; font-weight:700;}
+  .input-row{display:flex; align-items:flex-end; gap:8px;}
+  #text-input{
+    flex:1; resize:none; max-height:110px; background:var(--card);
+    border:1px solid rgba(255,255,255,0.08); color:var(--ink); border-radius:16px;
+    padding:11px 14px; font-family:'Nunito', sans-serif; font-size:14.5px; outline:none;
+  }
+  #text-input:focus{border-color:var(--teal);}
+  #text-input::placeholder{color:var(--ink-dim);}
+  .icon-btn{
+    width:42px; height:42px; border-radius:14px; border:none; background:var(--card);
+    color:var(--ink-dim); font-size:18px; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; flex-shrink:0;
+  }
+  .icon-btn:hover{color:var(--gold);}
+  #send-btn{background:linear-gradient(135deg, var(--teal), #6ee7de); color:#0d2a27; font-weight:800;}
+  #send-btn:disabled{opacity:0.4; cursor:not-allowed;}
+  #send-btn:hover:not(:disabled){filter:brightness(1.08);}
+  .note{margin-top:9px; font-size:11px; color:var(--ink-dim); text-align:center; line-height:1.5;}
+
+  #gate{
+    position:absolute; inset:0; background:rgba(15,14,30,0.92); backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center; z-index:10; padding:24px;
+  }
+  #gate.hidden{display:none;}
+  .gate-card{
+    background:var(--card); border-radius:22px; padding:28px 26px; max-width:340px;
+    width:100%; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,0.4);
+  }
+  .gate-card .emoji{font-size:38px; margin-bottom:8px;}
+  .gate-card h2{font-family:'Baloo 2', cursive; margin:0 0 6px; font-size:22px;}
+  .gate-card p{color:var(--ink-dim); font-size:13.5px; margin:0 0 18px; line-height:1.5;}
+  .gate-card input{
+    width:100%; padding:12px 14px; border-radius:14px; border:1px solid rgba(255,255,255,0.12);
+    background:var(--bg-soft); color:var(--ink); font-family:'Nunito', sans-serif; font-size:15px;
+    outline:none; margin-bottom:14px;
+  }
+  .gate-card input:focus{border-color:var(--teal);}
+  .gate-card button{
+    width:100%; padding:12px; border:none; border-radius:14px;
+    background:linear-gradient(135deg, var(--coral), var(--gold)); color:#2b1a05;
+    font-family:'Baloo 2', cursive; font-weight:700; font-size:15px; cursor:pointer;
+  }
+  .gate-card button:disabled{opacity:0.5; cursor:not-allowed;}
+
+  .confetti-piece{
+    position:absolute; width:7px; height:10px; top:-10px; border-radius:2px;
+    pointer-events:none; z-index:5; animation: fall linear forwards;
+  }
+  @keyframes fall{to{ transform: translateY(420px) rotate(400deg); opacity:0; }}
+
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12); border-radius:8px;}
+
+  #config-warning{
+    position:fixed; inset:0; background:var(--bg); color:var(--ink);
+    display:flex; align-items:center; justify-content:center; padding:30px; z-index:50;
+    font-family:'Nunito',sans-serif; text-align:center;
+  }
+  #config-warning .box{max-width:460px;}
+  #config-warning h2{font-family:'Baloo 2',cursive; color:var(--gold);}
+  #config-warning code{background:var(--card); padding:2px 6px; border-radius:6px; font-size:13px;}
+
+  .call-btn{
+    display:flex; align-items:center; gap:6px;
+    background:linear-gradient(135deg, var(--violet), #c4b5fd);
+    color:#241a44; border:none; border-radius:999px;
+    padding:6px 14px; font-family:'Baloo 2', cursive; font-weight:700; font-size:12.5px;
+    cursor:pointer; margin-top:10px;
+  }
+  .call-btn:hover{filter:brightness(1.08);}
+
+  #call-overlay{
+    position:fixed; inset:0; background:#0d0c1a;
+    z-index:40; display:flex; flex-direction:column;
+  }
+  #call-overlay.hidden{display:none;}
+  #call-topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 16px; background:var(--bg-soft); color:var(--ink);
+    font-family:'Baloo 2', cursive; font-size:14px;
+  }
+  #call-topbar button{
+    background:var(--coral); color:#2b1010; border:none; border-radius:999px;
+    padding:6px 14px; font-family:'Baloo 2', cursive; font-weight:700; cursor:pointer; font-size:13px;
+  }
+  #jitsi-container{flex:1;}
+
+  .rec-btn.recording{
+    background:var(--coral); color:#fff;
+    animation: pulse 1s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:0.55;}}
+  .preview-strip audio, .preview-strip video{height:36px; max-width:120px;}
+  .bubble audio{width:220px; max-width:100%;}
+  .bubble video{max-width:100%; border-radius:12px; display:block; margin-top:2px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="gate">
+    <div class="gate-card">
+      <div class="emoji">🎉</div>
+      <h2>Welcome to Joyous Chat 2.0</h2>
+      <p>Pick a name so people know it's you. This is remembered in this browser.</p>
+      <input id="name-input" type="text" placeholder="Your name" maxlength="24" autocomplete="off">
+      <button id="name-submit" disabled>Let's go 🎈</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="logo-row">
+      <span class="logo">Joyous Chat</span>
+      <span class="ver">2.0</span>
+    </div>
+    <div class="tagline">Text and photos, live from anywhere.</div>
+    <div class="whoami">You're chatting as <b id="me-label">—</b> <button id="change-name">change name</button></div>
+    <button class="call-btn" id="open-call-btn">📞 Join group call</button>
+  </header>
+
+  <div id="call-overlay" class="hidden">
+    <div id="call-topbar">
+      <span>🎉 Joyous Chat — Group Call</span>
+      <button id="leave-call-btn">Leave call</button>
+    </div>
+    <div id="jitsi-container"></div>
+  </div>
+
+  <div id="feed">
+    <div class="empty-state" id="empty-state">
+      <div class="big">It's quiet in here 🎈</div>
+      <div>Send the first message to get the confetti started.</div>
+    </div>
+  </div>
+
+  <div id="composer">
+    <div class="preview-strip" id="preview-strip" style="display:none;">
+      <img id="preview-img" src="" alt="" style="display:none;">
+      <audio id="preview-audio" controls style="display:none;"></audio>
+      <span id="preview-label">Ready to send</span>
+      <button id="clear-preview">remove</button>
+    </div>
+    <div class="input-row">
+      <button class="icon-btn" id="img-btn" title="Add a photo">🖼️</button>
+      <button class="icon-btn rec-btn" id="voice-btn" title="Record voice (max 20s)">🎙️</button>
+      <input type="file" id="file-input" accept="image/*" style="display:none;">
+      <textarea id="text-input" rows="1" placeholder="Say something joyous…"></textarea>
+      <button class="icon-btn" id="send-btn" title="Send" disabled>➤</button>
+    </div>
+    <div class="note">Live via Firebase. Group calls run through Jitsi Meet's free service. Voice clips only — video recording needs a paid Firebase plan.</div>
+    <div class="note" id="status-line" style="font-weight:700;"></div>
+  </div>
+
+</div>
+
+<!--
+  ============================================================
+  PASTE YOUR FIREBASE CONFIG BELOW — replace the placeholder
+  object with the one Firebase gave you in Project Settings.
+  ============================================================
+-->
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyBzfyHSqCjnV5oXQcKrP-r0L-G4iVucQLU",
+    authDomain: "joyous-chat-20.firebaseapp.com",
+    projectId: "joyous-chat-20",
+    storageBucket: "joyous-chat-20.firebasestorage.app",
+    messagingSenderId: "461780153969",
+    appId: "1:461780153969:web:f41d0f06e79384ee8c0dd0"
+  };
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://meet.jit.si/external_api.js"></script>
+
+<script>
+(function(){
+  if(firebaseConfig.apiKey === "PASTE_YOUR_API_KEY_HERE"){
+    document.body.innerHTML = '<div id="config-warning"><div class="box">' +
+      '<h2>🎈 Almost there</h2>' +
+      '<p>This file needs your Firebase config pasted in near the bottom of the HTML, ' +
+      'inside the <code>firebaseConfig</code> object, before it can connect. ' +
+      'Grab it from Firebase Console → Project Settings → Your apps.</p>' +
+      '</div></div>';
+    return;
+  }
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+  const messagesRef = db.collection('joyous-messages');
+
+  const NAME_KEY = 'joyous-username';
+  const PALETTE = ['#FF6B6B','#4ECDC4','#FFD93D','#A78BFA','#6BCBFF','#FF9F6B','#7CE38B'];
+  const CALL_ROOM = 'JoyousChat20-' + firebaseConfig.projectId;
+  const MAX_CLIP_MS = 20000; // keep base64 voice clips small enough for a Firestore doc
+
+  let myName = localStorage.getItem(NAME_KEY) || null;
+  let pendingImage = null;
+  let pendingClip = null; // { dataUrl, type: 'audio' }
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  let activeStream = null;
+  let recordTimer = null;
+  let jitsiApi = null;
+
+  const $ = (sel) => document.querySelector(sel);
+  const statusLine = $('#status-line');
+  const gate = $('#gate');
+  const nameInput = $('#name-input');
+  const nameSubmit = $('#name-submit');
+  const meLabel = $('#me-label');
+  const changeNameBtn = $('#change-name');
+  const feed = $('#feed');
+  const emptyState = $('#empty-state');
+  const textInput = $('#text-input');
+  const sendBtn = $('#send-btn');
+  const imgBtn = $('#img-btn');
+  const fileInput = $('#file-input');
+  const previewStrip = $('#preview-strip');
+  const previewImg = $('#preview-img');
+  const previewAudio = $('#preview-audio');
+  const previewLabel = $('#preview-label');
+  const clearPreviewBtn = $('#clear-preview');
+  const voiceBtn = $('#voice-btn');
+  const openCallBtn = $('#open-call-btn');
+  const leaveCallBtn = $('#leave-call-btn');
+  const callOverlay = $('#call-overlay');
+  const jitsiContainer = $('#jitsi-container');
+
+  function setStatus(msg, isError){
+    statusLine.textContent = msg;
+    statusLine.style.color = isError ? '#FF6B6B' : 'var(--ink-dim)';
+  }
+
+  function colorFor(name){
+    let h = 0;
+    for(let i=0;i<name.length;i++){ h = name.charCodeAt(i) + ((h<<5)-h); }
+    return PALETTE[Math.abs(h) % PALETTE.length];
+  }
+
+  function fmtTime(ts){
+    if(!ts) return '';
+    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  }
+
+  function updateSendState(){
+    const hasText = textInput.value.trim().length > 0;
+    sendBtn.disabled = !(hasText || pendingImage || pendingClip);
+  }
+
+  function clearAllPending(){
+    pendingImage = null;
+    pendingClip = null;
+    previewImg.style.display = 'none';
+    previewAudio.style.display = 'none';
+    previewAudio.src = '';
+    previewStrip.style.display = 'none';
+    updateSendState();
+  }
+
+  function launchConfetti(originEl){
+    const app = $('#app');
+    const rect = originEl.getBoundingClientRect();
+    const appRect = app.getBoundingClientRect();
+    const originX = rect.left - appRect.left + rect.width/2;
+    const originY = rect.top - appRect.top;
+    for(let i=0;i<14;i++){
+      const p = document.createElement('div');
+      p.className = 'confetti-piece';
+      p.style.left = (originX + (Math.random()*60-30)) + 'px';
+      p.style.top = originY + 'px';
+      p.style.background = PALETTE[Math.floor(Math.random()*PALETTE.length)];
+      p.style.animationDuration = (0.7 + Math.random()*0.6) + 's';
+      app.appendChild(p);
+      setTimeout(()=>p.remove(), 1500);
+    }
+  }
+
+  function renderMessages(docs){
+    if(!docs || docs.length === 0){
+      feed.innerHTML = '';
+      feed.appendChild(emptyState);
+      return;
+    }
+    if(feed.contains(emptyState)) emptyState.remove();
+
+    const nearBottom = (feed.scrollTop + feed.clientHeight) >= (feed.scrollHeight - 60);
+    feed.innerHTML = '';
+    docs.forEach(m => {
+      const row = document.createElement('div');
+      row.className = 'row ' + (m.sender === myName ? 'mine' : 'theirs');
+
+      const sender = document.createElement('div');
+      sender.className = 'sender';
+      sender.style.color = colorFor(m.sender);
+      sender.textContent = m.sender === myName ? 'You' : m.sender;
+      row.appendChild(sender);
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      if(m.type === 'image' && m.image){
+        const img = document.createElement('img');
+        img.src = m.image;
+        img.alt = 'shared photo';
+        bubble.appendChild(img);
+        if(m.text){
+          const p = document.createElement('div');
+          p.style.marginTop = '6px';
+          p.textContent = m.text;
+          bubble.appendChild(p);
+        }
+      } else if(m.type === 'audio' && m.clip){
+        const audio = document.createElement('audio');
+        audio.controls = true;
+        audio.src = m.clip;
+        bubble.appendChild(audio);
+      } else {
+        bubble.textContent = m.text || '';
+      }
+      row.appendChild(bubble);
+
+      const ts = document.createElement('div');
+      ts.className = 'timestamp';
+      ts.textContent = fmtTime(m.ts);
+      row.appendChild(ts);
+
+      feed.appendChild(row);
+    });
+
+    if(nearBottom || docs.length <= 3){
+      feed.scrollTop = feed.scrollHeight;
+    }
+  }
+
+  // Live listener — this is what makes it real-time instead of polling.
+  messagesRef.orderBy('ts', 'asc').limitToLast(100)
+    .onSnapshot(
+      (snapshot) => {
+        const docs = snapshot.docs.map(d => d.data());
+        renderMessages(docs);
+        setStatus('Connected · live', false);
+      },
+      (err) => {
+        setStatus('⚠️ Connection error: ' + err.message + ' — check your Firestore rules and config.', true);
+      }
+    );
+
+  async function sendMessage(){
+    const text = textInput.value.trim();
+    if(!text && !pendingImage && !pendingClip) return;
+
+    sendBtn.disabled = true;
+    const msg = {
+      sender: myName,
+      text: text,
+      ts: firebase.firestore.FieldValue.serverTimestamp(),
+    };
+    if(pendingImage){
+      msg.type = 'image';
+      msg.image = pendingImage;
+    }
+
+    try{
+      if(pendingClip){
+        msg.type = pendingClip.type;
+        msg.clip = pendingClip.dataUrl;
+      }
+      await messagesRef.add(msg);
+      launchConfetti(sendBtn);
+    }catch(e){
+      setStatus('⚠️ Could not send: ' + e.message, true);
+    }
+
+    textInput.value = '';
+    textInput.style.height = 'auto';
+    clearAllPending();
+  }
+
+  function resizeImage(file){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const MAX_DIM = 700;
+          let w = img.width, h = img.height;
+          if(w > MAX_DIM || h > MAX_DIM){
+            if(w > h){ h = Math.round(h * MAX_DIM / w); w = MAX_DIM; }
+            else { w = Math.round(w * MAX_DIM / h); h = MAX_DIM; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.55));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function initName(){
+    if(myName){
+      gate.classList.add('hidden');
+      meLabel.textContent = myName;
+    } else {
+      gate.classList.remove('hidden');
+    }
+  }
+
+  function saveName(name){
+    myName = name;
+    meLabel.textContent = name;
+    localStorage.setItem(NAME_KEY, name);
+  }
+
+  nameInput.addEventListener('input', () => {
+    nameSubmit.disabled = nameInput.value.trim().length === 0;
+  });
+  nameInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' && !nameSubmit.disabled) nameSubmit.click();
+  });
+  nameSubmit.addEventListener('click', () => {
+    const name = nameInput.value.trim().slice(0, 24);
+    if(!name) return;
+    saveName(name);
+    gate.classList.add('hidden');
+  });
+
+  changeNameBtn.addEventListener('click', () => {
+    nameInput.value = myName || '';
+    nameSubmit.disabled = nameInput.value.trim().length === 0;
+    gate.classList.remove('hidden');
+    nameInput.focus();
+  });
+
+  textInput.addEventListener('input', () => {
+    textInput.style.height = 'auto';
+    textInput.style.height = Math.min(textInput.scrollHeight, 110) + 'px';
+    updateSendState();
+  });
+  textInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault();
+      if(!sendBtn.disabled) sendMessage();
+    }
+  });
+
+  sendBtn.addEventListener('click', sendMessage);
+  imgBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    try{
+      const dataUrl = await resizeImage(file);
+      clearAllPending();
+      pendingImage = dataUrl;
+      previewImg.src = dataUrl;
+      previewImg.style.display = 'block';
+      previewLabel.textContent = 'Photo ready to send';
+      previewStrip.style.display = 'flex';
+      updateSendState();
+    }catch(err){
+      setStatus('⚠️ Image processing failed: ' + err.message, true);
+    }
+    fileInput.value = '';
+  });
+  clearPreviewBtn.addEventListener('click', clearAllPending);
+
+  // ---------- Voice recording (base64, stored directly in Firestore — no Storage/card needed) ----------
+  function blobToDataUrl(blob){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function startRecording(){
+    if(mediaRecorder && mediaRecorder.state === 'recording') return;
+    try{
+      activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(activeStream, { audioBitsPerSecond: 32000 });
+      mediaRecorder.ondataavailable = (e) => { if(e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = async () => {
+        activeStream.getTracks().forEach(t => t.stop());
+        clearTimeout(recordTimer);
+        const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+        if(blob.size > 900000){
+          setStatus('⚠️ That clip is too long for the free plan — try a shorter one (under ~20s).', true);
+          voiceBtn.classList.remove('recording');
+          return;
+        }
+        const dataUrl = await blobToDataUrl(blob);
+        clearAllPending();
+        pendingClip = { dataUrl, type: 'audio' };
+        previewAudio.src = dataUrl;
+        previewAudio.style.display = 'block';
+        previewLabel.textContent = 'Voice clip ready to send';
+        previewStrip.style.display = 'flex';
+        updateSendState();
+        voiceBtn.classList.remove('recording');
+        setStatus('Connected · live', false);
+      };
+      mediaRecorder.start();
+      voiceBtn.classList.add('recording');
+      setStatus('Recording… tap 🎙️ again to stop (max 20s)', false);
+      recordTimer = setTimeout(() => stopRecording(), MAX_CLIP_MS);
+    }catch(err){
+      setStatus('⚠️ Could not access your mic: ' + err.message, true);
+    }
+  }
+
+  function stopRecording(){
+    if(mediaRecorder && mediaRecorder.state === 'recording'){
+      mediaRecorder.stop();
+    }
+  }
+
+  voiceBtn.addEventListener('click', () => {
+    if(voiceBtn.classList.contains('recording')) stopRecording();
+    else startRecording();
+  });
+
+  // ---------- Group calling via Jitsi Meet (free, no signup) ----------
+  openCallBtn.addEventListener('click', () => {
+    callOverlay.classList.remove('hidden');
+    if(!jitsiApi){
+      jitsiApi = new JitsiMeetExternalAPI('meet.jit.si', {
+        roomName: CALL_ROOM,
+        parentNode: jitsiContainer,
+        width: '100%',
+        height: '100%',
+        userInfo: { displayName: myName || 'Guest' },
+        configOverwrite: { prejoinPageEnabled: false }
+      });
+      jitsiApi.addEventListener('readyToClose', () => {
+        callOverlay.classList.add('hidden');
+      });
+    }
+  });
+  leaveCallBtn.addEventListener('click', () => {
+    if(jitsiApi){
+      jitsiApi.executeCommand('hangup');
+      jitsiApi.dispose();
+      jitsiApi = null;
+    }
+    callOverlay.classList.add('hidden');
+  });
+
+  setStatus('Connecting…', false);
+  initName();
+})();
+</script>
+</body>
+</html>
